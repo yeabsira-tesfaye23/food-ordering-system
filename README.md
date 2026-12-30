@@ -8,7 +8,7 @@ Food Ordering and Delivery Management System - Group Elite, Haramaya University
 
 A web-based food ordering and delivery management system designed for Haramaya University. It allows customers to browse restaurant menus, place orders, make payments, and track deliveries.
 
-## Technologies
+## Technology
 
 - Frontend: HTML, CSS, JavaScript, Bootstrap
 - Backend: PHP
