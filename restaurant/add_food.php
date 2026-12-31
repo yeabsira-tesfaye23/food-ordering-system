@@ -8,7 +8,7 @@ requireRole('restaurant_owner');
 
 $owner_id = (int) $_SESSION['user_id'];
 
-// Find the restaurant belonging to the logged-in owner
+// Find the restaurant belonging to the logged-in owner.
 $stmt = mysqli_prepare(
     $conn,
     "SELECT id, restaurant_name
@@ -24,7 +24,7 @@ $restaurant = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
 mysqli_stmt_close($stmt);
 
-// Get available food categories
+// Get available food categories.
 $categories = [];
 
 if ($restaurant) {
@@ -39,15 +39,14 @@ if ($restaurant) {
         $categories = mysqli_fetch_all($result, MYSQLI_ASSOC);
         mysqli_free_result($result);
     }
-
 }
 
-// Create CSRF token if one does not exist
+// Create CSRF token if one does not exist.
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Read and remove flash messages
+// Read and remove flash messages.
 $error = $_SESSION['error'] ?? '';
 $success = $_SESSION['success'] ?? '';
 
@@ -58,6 +57,7 @@ require_once '../includes/header.php';
 
 <div class="py-4">
 
+    <!-- Page heading -->
     <div class="page-heading mb-4">
 
         <h1 class="mb-1">Add Food</h1>
@@ -71,30 +71,34 @@ require_once '../includes/header.php';
 
     </div>
 
+    <!-- Error message -->
     <?php if ($error !== ''): ?>
-        <div class="alert alert-danger" role="alert">
+        <div class="alert-custom alert-danger-custom" role="alert">
             <?php echo e($error); ?>
         </div>
     <?php endif; ?>
 
+    <!-- Success message -->
     <?php if ($success !== ''): ?>
-        <div class="alert alert-success" role="alert">
+        <div class="alert-custom alert-success-custom" role="alert">
             <?php echo e($success); ?>
         </div>
     <?php endif; ?>
 
     <?php if (!$restaurant): ?>
 
-        <div class="ui-card p-4 text-center">
+        <!-- No restaurant found -->
+        <div class="ui-card text-center">
 
-            <h2 class="h4">No restaurant found</h2>
+            <h2 class="ui-card-title">No restaurant found</h2>
 
             <p class="text-muted-custom">
                 Your account does not have a restaurant yet,
                 so food items cannot be added.
             </p>
 
-            <a href="manage_food.php" class="btn btn-outline-secondary">
+            <a href="manage_food.php"
+               class="btn-custom btn-secondary-custom">
                 Back to Manage Food
             </a>
 
@@ -106,13 +110,16 @@ require_once '../includes/header.php';
 
             <div class="col-lg-8">
 
-                <div class="ui-card p-4">
+                <div class="ui-card">
 
                     <?php if (empty($categories)): ?>
 
-                        <div class="alert alert-warning" role="alert">
+                        <div class="alert-custom alert-warning-custom"
+                             role="alert">
+
                             No categories are available yet.
                             A category is needed before you can add food.
+
                         </div>
 
                     <?php endif; ?>
@@ -123,13 +130,15 @@ require_once '../includes/header.php';
                         enctype="multipart/form-data"
                     >
 
+                        <!-- CSRF token -->
                         <input
                             type="hidden"
                             name="csrf_token"
                             value="<?php echo e($_SESSION['csrf_token']); ?>"
                         >
 
-                        <div class="mb-3">
+                        <!-- Food name -->
+                        <div class="form-group">
 
                             <label for="food_name" class="form-label">
                                 Food name
@@ -137,7 +146,7 @@ require_once '../includes/header.php';
 
                             <input
                                 type="text"
-                                class="form-control"
+                                class="form-control-custom"
                                 id="food_name"
                                 name="food_name"
                                 maxlength="150"
@@ -146,14 +155,15 @@ require_once '../includes/header.php';
 
                         </div>
 
-                        <div class="mb-3">
+                        <!-- Category -->
+                        <div class="form-group">
 
                             <label for="category_id" class="form-label">
                                 Category
                             </label>
 
                             <select
-                                class="form-select"
+                                class="form-select-custom"
                                 id="category_id"
                                 name="category_id"
                                 required
@@ -175,14 +185,15 @@ require_once '../includes/header.php';
 
                         </div>
 
-                        <div class="mb-3">
+                        <!-- Description -->
+                        <div class="form-group">
 
                             <label for="description" class="form-label">
                                 Description (optional)
                             </label>
 
                             <textarea
-                                class="form-control"
+                                class="form-control-custom"
                                 id="description"
                                 name="description"
                                 rows="4"
@@ -191,7 +202,8 @@ require_once '../includes/header.php';
 
                         </div>
 
-                        <div class="mb-3">
+                        <!-- Price -->
+                        <div class="form-group">
 
                             <label for="price" class="form-label">
                                 Price
@@ -199,7 +211,7 @@ require_once '../includes/header.php';
 
                             <input
                                 type="number"
-                                class="form-control"
+                                class="form-control-custom"
                                 id="price"
                                 name="price"
                                 min="0.01"
@@ -209,7 +221,8 @@ require_once '../includes/header.php';
 
                         </div>
 
-                        <div class="mb-3">
+                        <!-- Food image -->
+                        <div class="form-group">
 
                             <label for="image" class="form-label">
                                 Food image (optional)
@@ -217,26 +230,27 @@ require_once '../includes/header.php';
 
                             <input
                                 type="file"
-                                class="form-control"
+                                class="form-control-custom"
                                 id="image"
                                 name="image"
                                 accept=".jpg,.jpeg,.png,.webp"
                             >
 
-                            <div class="form-text">
+                            <small class="text-muted-custom">
                                 Supported formats: JPG, PNG and WEBP.
-                            </div>
+                            </small>
 
                         </div>
 
-                        <div class="mb-4">
+                        <!-- Availability -->
+                        <div class="form-group">
 
                             <label for="availability" class="form-label">
                                 Availability
                             </label>
 
                             <select
-                                class="form-select"
+                                class="form-select-custom"
                                 id="availability"
                                 name="availability"
                                 required
@@ -254,11 +268,12 @@ require_once '../includes/header.php';
 
                         </div>
 
+                        <!-- Form actions -->
                         <div class="d-flex flex-wrap gap-2">
 
                             <button
                                 type="submit"
-                                class="btn btn-custom"
+                                class="btn-custom btn-primary-custom"
                                 <?php echo empty($categories) ? 'disabled' : ''; ?>
                             >
                                 Add Food
@@ -266,7 +281,7 @@ require_once '../includes/header.php';
 
                             <a
                                 href="manage_food.php"
-                                class="btn btn-outline-secondary"
+                                class="btn-custom btn-secondary-custom"
                             >
                                 Cancel
                             </a>
