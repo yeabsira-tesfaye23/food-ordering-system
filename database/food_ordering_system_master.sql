@@ -101,6 +101,30 @@ CREATE TABLE
 
 -- --------------------------------------------------------
 --
+-- Table structure for table `delivery_zones`
+--
+
+DROP TABLE IF EXISTS `delivery_zones`;
+CREATE TABLE IF NOT EXISTS `delivery_zones` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fee` decimal(10,2) NOT NULL DEFAULT '0.00',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_delivery_zones_name` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `delivery_zones`
+--
+
+INSERT INTO `delivery_zones` (`id`, `name`, `fee`) VALUES
+(1, 'Near (0-2 km)', 30.00),
+(2, 'Middle (2-5 km)', 60.00),
+(3, 'Far (over 5 km)', 100.00);
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `food_items`
 --
 DROP TABLE IF EXISTS `food_items`;
@@ -126,28 +150,22 @@ CREATE TABLE
 -- Table structure for table `orders`
 --
 DROP TABLE IF EXISTS `orders`;
-
-CREATE TABLE
-  IF NOT EXISTS `orders` (
-    `id` int NOT NULL AUTO_INCREMENT,
-    `customer_id` int NOT NULL,
-    `restaurant_id` int NOT NULL,
-    `total_amount` decimal(10, 2) NOT NULL,
-    `delivery_address` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-    `order_status` enum (
-      'pending',
-      'confirmed',
-      'preparing',
-      'ready',
-      'out_for_delivery',
-      'delivered',
-      'cancelled'
-    ) COLLATE utf8mb4_unicode_ci DEFAULT 'pending',
-    `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (`id`),
-    KEY `fk_orders_customer` (`customer_id`),
-    KEY `fk_orders_restaurant` (`restaurant_id`)
-  ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `orders` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `customer_id` int NOT NULL,
+  `restaurant_id` int NOT NULL,
+  `total_amount` decimal(10,2) NOT NULL,
+  `delivery_address` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `zone_id` int DEFAULT NULL,
+  `food_total` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `delivery_fee` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `order_status` enum('pending','confirmed','preparing','ready','out_for_delivery','delivered','cancelled') COLLATE utf8mb4_unicode_ci DEFAULT 'pending',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `fk_orders_customer` (`customer_id`),
+  KEY `fk_orders_restaurant` (`restaurant_id`),
+  KEY `fk_orders_zone` (`zone_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 --
@@ -298,8 +316,10 @@ ADD CONSTRAINT `fk_food_items_restaurant` FOREIGN KEY (`restaurant_id`) REFERENC
 --
 -- Constraints for table `orders`
 --
-ALTER TABLE `orders` ADD CONSTRAINT `fk_orders_customer` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-ADD CONSTRAINT `fk_orders_restaurant` FOREIGN KEY (`restaurant_id`) REFERENCES `restaurants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE `orders`
+  ADD CONSTRAINT `fk_orders_customer` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_orders_restaurant` FOREIGN KEY (`restaurant_id`) REFERENCES `restaurants` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_orders_zone` FOREIGN KEY (`zone_id`) REFERENCES `delivery_zones` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
 -- Constraints for table `order_items`
