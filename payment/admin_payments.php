@@ -175,7 +175,7 @@ pay_render_styles();
     <section class="dashboard-content pay-stack">
         <div class="page-heading">
             <h1>Payment Records</h1>
-            <p>Monitor all customer transactions and update payment statuses.</p>
+            <p>Monitor all customer transactions and update payment statuses. Online payments are simulated demo records.</p>
         </div>
 
         <?php if ($flashSuccess !== ''): ?>
@@ -221,7 +221,7 @@ pay_render_styles();
                 <select id="method" name="method" class="form-control-custom">
                     <option value="">All Methods</option>
                     <option value="cash_on_delivery" <?= $filterMethod === 'cash_on_delivery' ? 'selected' : '' ?>>Cash on Delivery</option>
-                    <option value="online" <?= $filterMethod === 'online' ? 'selected' : '' ?>>Online Payment</option>
+                    <option value="online" <?= $filterMethod === 'online' ? 'selected' : '' ?>>Online Payment (Simulated)</option>
                 </select>
             </div>
             <div class="pay-actions">

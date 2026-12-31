@@ -1,21 +1,30 @@
 <?php
 // payment/payment_helpers.php
 // Shared helpers for Group Elite Payment Management (Member 6: Yitbarek Zeleke, 3364/17)
-// Matches database/food_ordering_system_master.sql without modifying any shared tables.
+// Reads final totals (including delivery) directly from orders.total_amount.
 
 require_once __DIR__ . '/../includes/functions.php';
 
-// Campus delivery fee (ETB).
-if (!defined('PAY_DEFAULT_DELIVERY_FEE')) {
-    define('PAY_DEFAULT_DELIVERY_FEE', 30.00);
-}
 if (!defined('PAY_CURRENCY')) {
     define('PAY_CURRENCY', 'ETB');
+}
+if (!defined('PAY_FREE_DELIVERY_THRESHOLD')) {
+    define('PAY_FREE_DELIVERY_THRESHOLD', 1000.00);
 }
 
 function pay_money(float $amount): string
 {
     return number_format($amount, 2) . ' ' . PAY_CURRENCY;
+}
+
+// Shared helper for ordering/delivery fee calculation (free delivery from 1,000 ETB food total).
+// Payment pages do NOT add this on top of orders.total_amount.
+function pay_compute_delivery_fee(float $foodTotal, float $zoneFee): float
+{
+    if ($foodTotal >= PAY_FREE_DELIVERY_THRESHOLD) {
+        return 0.00;
+    }
+    return round(max(0.0, $zoneFee), 2);
 }
 
 function pay_generate_ref(string $paymentMethod, string $onlineProvider = ''): string
@@ -80,11 +89,14 @@ function pay_verify_csrf(string $token): bool
 function pay_get_order(mysqli $conn, int $orderId): ?array
 {
     $stmt = $conn->prepare(
-        'SELECT o.id, o.customer_id, o.restaurant_id, o.total_amount,
+        'SELECT o.id, o.customer_id, o.restaurant_id,
+                o.zone_id, o.food_total, o.delivery_fee, o.total_amount,
                 o.delivery_address, o.order_status, o.created_at,
-                r.restaurant_name
+                r.restaurant_name,
+                dz.name AS zone_name
          FROM orders o
          LEFT JOIN restaurants r ON o.restaurant_id = r.id
+         LEFT JOIN delivery_zones dz ON o.zone_id = dz.id
          WHERE o.id = ?
          LIMIT 1'
     );
@@ -118,16 +130,23 @@ function pay_get_active_by_order(mysqli $conn, int $orderId, bool $forUpdate = f
     return $row ?: null;
 }
 
-// customer/place_order.php stores food item subtotals only in orders.total_amount.
+// orders.total_amount stores the final payable amount (food_total + delivery_fee).
+// Do not independently add a delivery fee here.
 function pay_calculate_totals(array $order): array
 {
-    $subtotal    = max(0.0, (float)($order['total_amount'] ?? 0.0));
-    $deliveryFee = max(0.0, (float)PAY_DEFAULT_DELIVERY_FEE);
+    $totalAmount = round(max(0.0, (float)($order['total_amount'] ?? 0.0)), 2);
+    $foodTotal   = round(max(0.0, (float)($order['food_total'] ?? 0.0)), 2);
+    $deliveryFee = round(max(0.0, (float)($order['delivery_fee'] ?? 0.0)), 2);
+
+    // Fallback for legacy orders created before food_total was populated.
+    if ($foodTotal == 0.0 && $deliveryFee == 0.0 && $totalAmount > 0.0) {
+        $foodTotal = $totalAmount;
+    }
 
     return [
-        'subtotal'     => round($subtotal, 2),
-        'delivery_fee' => round($deliveryFee, 2),
-        'amount'       => round($subtotal + $deliveryFee, 2),
+        'subtotal'     => $foodTotal,
+        'delivery_fee' => $deliveryFee,
+        'amount'       => $totalAmount,
     ];
 }
 
@@ -141,15 +160,15 @@ function pay_method_label(?string $method, ?string $ref = null): string
     if ($key === 'online') {
         $upperRef = strtoupper(trim((string)($ref ?? '')));
         if (str_starts_with($upperRef, 'ONL-TELEBIRR-')) {
-            return 'Telebirr';
+            return 'Telebirr (Simulated)';
         }
         if (str_starts_with($upperRef, 'ONL-CBE-')) {
-            return 'CBE';
+            return 'CBE (Simulated)';
         }
         if (str_starts_with($upperRef, 'ONL-CARD-')) {
-            return 'Debit / Credit Card';
+            return 'Debit / Credit Card (Simulated)';
         }
-        return 'Online Payment';
+        return 'Online Payment (Simulated)';
     }
 
     return ucfirst($key !== '' ? $key : 'Unknown');
@@ -375,13 +394,23 @@ function pay_render_order_summary(array $order, array $totals): void
                 <span><?= e((string)$order['delivery_address']) ?></span>
             </div>
         <?php endif; ?>
+        <?php if (!empty($order['zone_name'])): ?>
+            <div class="pay-summary-row">
+                <span>Delivery Zone</span>
+                <span><?= e((string)$order['zone_name']) ?></span>
+            </div>
+        <?php endif; ?>
         <div class="pay-summary-row">
             <span>Food Subtotal</span>
             <span><?= e(pay_money($totals['subtotal'])) ?></span>
         </div>
         <div class="pay-summary-row">
             <span>Delivery Fee</span>
-            <span><?= e(pay_money($totals['delivery_fee'])) ?></span>
+            <span>
+                <?= ($totals['delivery_fee'] <= 0.0 && $totals['subtotal'] >= PAY_FREE_DELIVERY_THRESHOLD)
+                    ? 'Free (' . e(pay_money(0.0)) . ')'
+                    : e(pay_money($totals['delivery_fee'])) ?>
+            </span>
         </div>
         <div class="pay-summary-row pay-summary-total">
             <span>Total Amount</span>

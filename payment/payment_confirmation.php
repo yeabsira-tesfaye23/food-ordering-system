@@ -12,12 +12,15 @@ $ref       = trim((string)($_GET['ref'] ?? ''));
 $baseSql =
     'SELECT p.id, p.order_id, p.payment_method, p.payment_status, p.amount,
             p.transaction_reference, p.paid_at, p.created_at,
-            o.customer_id, o.total_amount AS order_total, o.delivery_address,
-            r.restaurant_name, u.full_name AS customer_name
+            o.customer_id, o.zone_id, o.food_total, o.delivery_fee,
+            o.total_amount, o.delivery_address,
+            r.restaurant_name, u.full_name AS customer_name,
+            dz.name AS zone_name
      FROM payments p
      JOIN orders o ON p.order_id = o.id
      LEFT JOIN restaurants r ON o.restaurant_id = r.id
-     LEFT JOIN users u ON o.customer_id = u.id ';
+     LEFT JOIN users u ON o.customer_id = u.id
+     LEFT JOIN delivery_zones dz ON o.zone_id = dz.id ';
 
 $payment = null;
 $stmt = null;
@@ -83,9 +86,11 @@ if ((int)$payment['customer_id'] !== pay_current_user_id() && !pay_is_admin()) {
     exit;
 }
 
-$foodSubtotal = max(0.0, (float)($payment['order_total'] ?? 0.0));
-$totalAmount  = max(0.0, (float)($payment['amount'] ?? 0.0));
-$deliveryFee  = max(0.0, round($totalAmount - $foodSubtotal, 2));
+$orderTotals  = pay_calculate_totals($payment);
+$foodSubtotal = $orderTotals['subtotal'];
+$deliveryFee  = $orderTotals['delivery_fee'];
+$totalAmount  = round(max(0.0, (float)($payment['amount'] ?? $orderTotals['amount'])), 2);
+$isOnline     = strtolower(trim((string)($payment['payment_method'] ?? ''))) === 'online';
 $txRef        = (string)($payment['transaction_reference'] ?? '');
 $maskedLabel  = (string)($_SESSION['pay_masked_account'][$txRef] ?? '');
 
@@ -112,6 +117,12 @@ pay_render_styles();
                     <?= pay_status_badge($payment['payment_status'] ?? '') ?>
                 </div>
             </div>
+
+            <?php if ($isOnline): ?>
+                <div class="alert-custom alert-warning-custom">
+                    <strong>Simulated Transaction (Demo Only):</strong> This online payment is a simulated record and not a real bank, Telebirr, or card payment. No real money was charged and no banking credentials were collected.
+                </div>
+            <?php endif; ?>
 
             <div class="pay-meta-grid">
                 <div>
@@ -142,9 +153,15 @@ pay_render_styles();
                     <div class="pay-meta-value"><?= e((string)$payment['restaurant_name']) ?></div>
                 </div>
                 <?php endif; ?>
+                <?php if (!empty($payment['zone_name'])): ?>
+                <div>
+                    <div class="pay-meta-label">Delivery Zone</div>
+                    <div class="pay-meta-value"><?= e((string)$payment['zone_name']) ?></div>
+                </div>
+                <?php endif; ?>
                 <?php if ($maskedLabel !== ''): ?>
                 <div>
-                    <div class="pay-meta-label">Account Used</div>
+                    <div class="pay-meta-label"><?= $isOnline ? 'Simulation Note' : 'Account Used' ?></div>
                     <div class="pay-meta-value"><?= e($maskedLabel) ?></div>
                 </div>
                 <?php endif; ?>
@@ -169,7 +186,11 @@ pay_render_styles();
                 </div>
                 <div class="pay-summary-row">
                     <span>Delivery Fee</span>
-                    <span><?= e(pay_money($deliveryFee)) ?></span>
+                    <span>
+                        <?= ($deliveryFee <= 0.0 && $foodSubtotal >= PAY_FREE_DELIVERY_THRESHOLD)
+                            ? 'Free (' . e(pay_money(0.0)) . ')'
+                            : e(pay_money($deliveryFee)) ?>
+                    </span>
                 </div>
                 <div class="pay-summary-row pay-summary-total">
                     <span>Total Amount</span>

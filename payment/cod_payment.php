@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $conn->begin_transaction();
             $inTx = true;
 
-            $lockStmt = $conn->prepare('SELECT total_amount, order_status FROM orders WHERE id = ? FOR UPDATE');
+            $lockStmt = $conn->prepare('SELECT zone_id, food_total, delivery_fee, total_amount, order_status FROM orders WHERE id = ? FOR UPDATE');
             if (!$lockStmt) {
                 throw new RuntimeException('Could not lock order.');
             }

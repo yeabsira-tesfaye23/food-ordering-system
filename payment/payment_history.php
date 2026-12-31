@@ -13,11 +13,13 @@ $totalPending = 0.0;
 $stmt = $conn->prepare(
     'SELECT p.id, p.order_id, p.payment_method, p.payment_status, p.amount,
             p.transaction_reference, p.paid_at, p.created_at,
-            o.total_amount AS order_total, o.order_status,
-            r.restaurant_name
+            o.zone_id, o.food_total, o.delivery_fee, o.total_amount, o.order_status,
+            r.restaurant_name,
+            dz.name AS zone_name
      FROM payments p
      JOIN orders o ON p.order_id = o.id
      LEFT JOIN restaurants r ON o.restaurant_id = r.id
+     LEFT JOIN delivery_zones dz ON o.zone_id = dz.id
      WHERE o.customer_id = ?
      ORDER BY p.created_at DESC, p.id DESC'
 );
@@ -49,7 +51,7 @@ pay_render_styles();
         <div class="pay-card-header-row">
             <div class="page-heading">
                 <h1>My Payment History</h1>
-                <p>Track all payment transactions and statuses.</p>
+                <p>Track all payment transactions and statuses. Online payments are simulated demo records.</p>
             </div>
             <a href="<?= e(url('customer/order_history.php')) ?>" class="btn-custom btn-secondary-custom">
                 My Orders
@@ -95,10 +97,11 @@ pay_render_styles();
                     <tbody>
                         <?php foreach ($rows as $row): ?>
                             <?php
-                                $sub = max(0.0, (float)($row['order_total'] ?? 0.0));
-                                $amt = max(0.0, (float)($row['amount'] ?? 0.0));
-                                $fee = max(0.0, round($amt - $sub, 2));
-                                $ref = (string)($row['transaction_reference'] ?? '');
+                                $totals = pay_calculate_totals($row);
+                                $sub    = $totals['subtotal'];
+                                $fee    = $totals['delivery_fee'];
+                                $amt    = round(max(0.0, (float)($row['amount'] ?? $totals['amount'])), 2);
+                                $ref    = (string)($row['transaction_reference'] ?? '');
                             ?>
                             <tr>
                                 <td class="pay-mono"><?= e($ref !== '' ? $ref : '—') ?></td>
@@ -106,7 +109,14 @@ pay_render_styles();
                                 <td><?= e((string)($row['restaurant_name'] ?? '—')) ?></td>
                                 <td><?= e(pay_method_label($row['payment_method'] ?? '', $ref)) ?></td>
                                 <td class="pay-right"><?= e(pay_money($sub)) ?></td>
-                                <td class="pay-right"><?= e(pay_money($fee)) ?></td>
+                                <td class="pay-right">
+                                    <?= ($fee <= 0.0 && $sub >= PAY_FREE_DELIVERY_THRESHOLD)
+                                        ? 'Free (' . e(pay_money(0.0)) . ')'
+                                        : e(pay_money($fee)) ?>
+                                    <?php if (!empty($row['zone_name'])): ?>
+                                        <br><span class="pay-muted"><?= e((string)$row['zone_name']) ?></span>
+                                    <?php endif; ?>
+                                </td>
                                 <td class="pay-right"><strong><?= e(pay_money($amt)) ?></strong></td>
                                 <td><?= pay_status_badge($row['payment_status'] ?? '') ?></td>
                                 <td class="pay-muted"><?= e((string)$row['created_at']) ?></td>

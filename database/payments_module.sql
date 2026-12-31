@@ -1,15 +1,18 @@
--- Group Elite — Payment Management Module (Member 6: Yitbarek Zeleke, 3364/17)
+-- Group Elite – Payment Management Module (Member 6: Yitbarek Zeleke, 3364/17)
 -- Matches the existing `payments` table in database/food_ordering_system_master.sql.
 -- Do NOT drop or alter the team table; this file is safe if run after the master SQL.
 --
--- Mapping notes (no schema changes required):
+-- Mapping notes:
 --   - Customer owner is resolved via JOIN orders ON payments.order_id = orders.id (orders.customer_id).
---   - Food subtotal is orders.total_amount; delivery fee is (payments.amount - orders.total_amount).
---   - Online demo provider (Telebirr / CBE / Card) is encoded in transaction_reference:
+--   - Food subtotal is orders.food_total; delivery fee is orders.delivery_fee.
+--   - orders.total_amount is the final payable amount (food_total + delivery_fee).
+--   - Delivery zones live in `delivery_zones` (Near 30, Middle 60, Far 100 ETB; free >= 1000 ETB).
+--   - Online payments are simulated transactions (no real banking credentials collected).
+--   - Payment reference formats stored in transaction_reference:
 --       COD-YYYYMMDD-XXXXXXXX
---       DEMO-TELEBIRR-YYYYMMDD-XXXXXXXX
---       DEMO-CBE-YYYYMMDD-XXXXXXXX
---       DEMO-CARD-YYYYMMDD-XXXXXXXX
+--       ONL-TELEBIRR-YYYYMMDD-XXXXXXXX
+--       ONL-CBE-YYYYMMDD-XXXXXXXX
+--       ONL-CARD-YYYYMMDD-XXXXXXXX
 --   - Duplicate active payments (pending/completed) are blocked inside a transaction
 --     using SELECT ... FOR UPDATE on the parent orders row.
 

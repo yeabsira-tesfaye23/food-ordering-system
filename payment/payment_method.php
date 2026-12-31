@@ -105,13 +105,14 @@ pay_render_styles();
             </div>
 
             <div class="ui-card pay-card-flex">
-                <h3 class="ui-card-title">Online Payment</h3>
+                <h3 class="ui-card-title">Online Payment (Simulated)</h3>
                 <p class="pay-muted pay-grow">
-                    Pay now using Telebirr, CBE, or Debit/Credit Card.
+                    Confirm a simulated demo payment using Telebirr, CBE, or Debit/Credit Card.
+                    No real bank transaction occurs and no PIN, CVV, or card credentials are collected.
                 </p>
                 <a href="<?= e(url('payment/online_payment.php?order_id=' . $orderId)) ?>"
                    class="btn-custom btn-primary-custom pay-full">
-                    Continue with Online Payment
+                    Continue with Simulated Online Payment
                 </a>
             </div>
         </div>
