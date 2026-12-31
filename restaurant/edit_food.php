@@ -113,13 +113,13 @@ require_once '../includes/header.php';
 </div>
 
 <?php if ($error !== ''): ?>
-    <div class="alert alert-danger" role="alert">
+    <div class="alert-custom alert-danger-custom mb-3" role="alert">
         <?php echo e($error); ?>
     </div>
 <?php endif; ?>
 
 <?php if ($success !== ''): ?>
-    <div class="alert alert-success" role="alert">
+    <div class="alert-custom alert-success-custom mb-3" role="alert">
         <?php echo e($success); ?>
     </div>
 <?php endif; ?>
@@ -127,7 +127,7 @@ require_once '../includes/header.php';
 <div class="row justify-content-center">
     <div class="col-lg-8">
 
-        <div class="ui-card p-4">
+        <div class="ui-card">
 
             <form action="update_food_action.php"
                   method="POST"
@@ -144,13 +144,13 @@ require_once '../includes/header.php';
                        value="<?php echo e($_SESSION['csrf_token']); ?>">
 
                 <!-- Food Name -->
-                <div class="mb-3">
+                <div class="form-group mb-3">
                     <label for="food_name" class="form-label">
                         Food name
                     </label>
 
                     <input type="text"
-                           class="form-control"
+                           class="form-control-custom"
                            id="food_name"
                            name="food_name"
                            maxlength="150"
@@ -159,12 +159,12 @@ require_once '../includes/header.php';
                 </div>
 
                 <!-- Category -->
-                <div class="mb-3">
+                <div class="form-group mb-3">
                     <label for="category_id" class="form-label">
                         Category
                     </label>
 
-                    <select class="form-select"
+                    <select class="form-select-custom"
                             id="category_id"
                             name="category_id"
                             required>
@@ -189,12 +189,12 @@ require_once '../includes/header.php';
                 </div>
 
                 <!-- Description -->
-                <div class="mb-3">
+                <div class="form-group mb-3">
                     <label for="description" class="form-label">
                         Description (optional)
                     </label>
 
-                    <textarea class="form-control"
+                    <textarea class="form-control-custom"
                               id="description"
                               name="description"
                               rows="4"
@@ -204,13 +204,13 @@ require_once '../includes/header.php';
                 </div>
 
                 <!-- Price -->
-                <div class="mb-3">
+                <div class="form-group mb-3">
                     <label for="price" class="form-label">
                         Price
                     </label>
 
                     <input type="number"
-                           class="form-control"
+                           class="form-control-custom"
                            id="price"
                            name="price"
                            min="0.01"
@@ -221,17 +221,19 @@ require_once '../includes/header.php';
                 </div>
 
                 <!-- Current Image -->
-                <div class="mb-3">
+                <div class="form-group mb-3">
 
-                    <p class="form-label">Current image</p>
+                    <label class="form-label">Current image</label>
 
                     <?php if ($has_image): ?>
 
-                        <img
-                            src="../uploads/food/<?php echo e(rawurlencode($image)); ?>"
-                            alt="<?php echo e($food['food_name']); ?>"
-                            class="img-thumbnail"
-                            style="width: 150px; height: 150px; object-fit: cover;">
+                        <div>
+                            <img
+                                src="../uploads/food/<?php echo e(rawurlencode($image)); ?>"
+                                alt="<?php echo e($food['food_name']); ?>"
+                                class="img-thumbnail"
+                                style="width: 150px; height: 150px; object-fit: cover;">
+                        </div>
 
                     <?php else: ?>
 
@@ -244,29 +246,29 @@ require_once '../includes/header.php';
                 </div>
 
                 <!-- New Image -->
-                <div class="mb-3">
+                <div class="form-group mb-3">
                     <label for="image" class="form-label">
                         New image (optional)
                     </label>
 
                     <input type="file"
-                           class="form-control"
+                           class="form-control-custom"
                            id="image"
                            name="image"
                            accept=".jpg,.jpeg,.png,.webp">
 
-                    <div class="form-text">
+                    <div class="text-muted-custom mt-1">
                         Leave empty to keep the current image.
                     </div>
                 </div>
 
                 <!-- Availability -->
-                <div class="mb-4">
+                <div class="form-group mb-4">
                     <label for="availability" class="form-label">
                         Availability
                     </label>
 
-                    <select class="form-select"
+                    <select class="form-select-custom"
                             id="availability"
                             name="availability"
                             required>
@@ -295,12 +297,13 @@ require_once '../includes/header.php';
                 <!-- Form Buttons -->
                 <div class="d-flex flex-wrap gap-2">
 
-                    <button type="submit" class="btn btn-custom">
+                    <button type="submit"
+                            class="btn-custom btn-primary-custom">
                         Update Food
                     </button>
 
                     <a href="manage_food.php"
-                       class="btn btn-outline-secondary">
+                       class="btn-custom btn-secondary-custom">
                         Cancel
                     </a>
 

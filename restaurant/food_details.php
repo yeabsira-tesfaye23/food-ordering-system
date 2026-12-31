@@ -110,7 +110,7 @@ require_once '../includes/header.php';
 
 </div>
 
-<div class="ui-card p-4">
+<div class="ui-card">
 
     <div class="row g-4">
 
@@ -128,7 +128,7 @@ require_once '../includes/header.php';
             <?php else: ?>
 
                 <div
-                    class="bg-light border rounded d-flex align-items-center justify-content-center text-muted"
+                    class="surface border rounded d-flex align-items-center justify-content-center text-muted-custom"
                     style="min-height: 240px;">
 
                     No image available
@@ -142,16 +142,18 @@ require_once '../includes/header.php';
         <!-- Food Information -->
         <div class="col-md-7">
 
-            <h2 class="h3 text-break">
+            <h2 class="h3 text-break mb-3">
                 <?php echo e($food['food_name']); ?>
             </h2>
 
             <!-- Availability -->
-            <span class="badge <?php echo $is_available ? 'bg-success' : 'bg-secondary'; ?> mb-3">
+            <div class="mb-3">
+                <span class="status <?php echo $is_available ? 'status-success' : 'status-neutral'; ?>">
 
-                <?php echo $is_available ? 'Available' : 'Unavailable'; ?>
+                    <?php echo $is_available ? 'Available' : 'Unavailable'; ?>
 
-            </span>
+                </span>
+            </div>
 
             <dl class="row mb-4">
 
@@ -196,7 +198,7 @@ require_once '../includes/header.php';
 
                 <a
                     href="edit_food.php?id=<?php echo (int) $food['id']; ?>"
-                    class="btn btn-custom">
+                    class="btn-custom btn-primary-custom">
 
                     Edit Food
 
@@ -204,7 +206,7 @@ require_once '../includes/header.php';
 
                 <a
                     href="manage_food.php"
-                    class="btn btn-outline-secondary">
+                    class="btn-custom btn-secondary-custom">
 
                     Back to Manage Food
 
