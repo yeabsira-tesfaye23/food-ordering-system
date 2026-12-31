@@ -5,21 +5,21 @@ require_once '../config/db.php';
 requireRole('admin');
 
 $message = '';
-$message_type = 'error';
+$message_type = 'danger';
 
-// Generate CSRF token
+// Generate CSRF token.
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Validate user ID
+// Validate user ID.
 $user_id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$user_id || $user_id <= 0) {
     exit('Invalid user ID.');
 }
 
-// Retrieve user
+// Retrieve user.
 $stmt = $conn->prepare(
     "SELECT id, full_name, email, phone, role_id, status
      FROM users
@@ -35,12 +35,12 @@ if (!$user) {
     exit('User not found.');
 }
 
-// Save original role and status before processing changes
+// Save original role and status before processing changes.
 $original_role_id = (int) $user['role_id'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // Verify CSRF token
+    // Verify CSRF token.
     if (
         !isset($_POST['csrf_token']) ||
         !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
@@ -52,20 +52,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $full_name = trim($_POST['full_name'] ?? '');
         $email = trim($_POST['email'] ?? '');
         $phone = trim($_POST['phone'] ?? '');
+
         $role_id = filter_var(
             $_POST['role_id'] ?? '',
             FILTER_VALIDATE_INT
         );
+
         $status = $_POST['status'] ?? '';
 
-        // Preserve submitted values in the form
+        // Preserve submitted values in the form.
         $user['full_name'] = $full_name;
         $user['email'] = $email;
         $user['phone'] = $phone;
         $user['role_id'] = $role_id ?: 0;
         $user['status'] = $status;
 
-        // Validate fields
+        // Validate fields.
         if ($full_name === '' || $email === '') {
             $message = 'Name and email are required.';
 
@@ -103,10 +105,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } else {
 
-            // Verify that the selected role exists
+            // Verify that the selected role exists.
             $stmt = $conn->prepare(
                 "SELECT id FROM roles WHERE id = ?"
             );
+
             $stmt->bind_param("i", $role_id);
             $stmt->execute();
 
@@ -130,13 +133,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             } else {
 
-                // Check for duplicate email
+                // Check for duplicate email.
                 $stmt = $conn->prepare(
                     "SELECT id
                      FROM users
                      WHERE email = ? AND id != ?
                      LIMIT 1"
                 );
+
                 $stmt->bind_param("si", $email, $user_id);
                 $stmt->execute();
 
@@ -184,78 +188,121 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Retrieve available roles
+// Retrieve available roles.
 $roles_result = $conn->query(
     "SELECT id, role_name FROM roles ORDER BY id ASC"
 );
+
+// Shared page layout.
+$pageTitle = 'Edit User | CampusEats';
+require_once '../includes/header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<div class="row justify-content-center py-5">
+    <div class="col-12 col-md-9 col-lg-7">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit User</title>
-</head>
+        <div class="ui-card">
 
-<body>
+            <div class="text-center mb-4">
+                <h2 class="ui-card-title">Edit User</h2>
 
-    <h2>Edit User</h2>
+                <p>
+                    Update the user's personal information, role, and account status.
+                </p>
+            </div>
 
-    <?php if ($message !== ''): ?>
-        <p style="color: <?php echo $message_type === 'success' ? 'green' : 'red'; ?>;">
-            <?php echo htmlspecialchars($message); ?>
-        </p>
-    <?php endif; ?>
+            <?php if ($message !== ''): ?>
+                <div class="alert-custom alert-<?php echo e($message_type); ?>-custom mb-3" role="alert">
+                    <?php echo e($message); ?>
+                </div>
+            <?php endif; ?>
 
-    <form method="POST" action="edit_user.php?id=<?php echo (int) $user_id; ?>">
+            <form method="POST" action="edit_user.php?id=<?php echo (int) $user_id; ?>">
 
-        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+                <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 
-        <label for="full_name">Full Name:</label><br>
-        <input type="text" id="full_name" name="full_name" maxlength="100"
-            value="<?php echo htmlspecialchars($user['full_name']); ?>" required>
-        <br><br>
+                <div class="form-group mb-3">
+                    <label for="full_name" class="form-label">
+                        Full Name
+                    </label>
 
-        <label for="email">Email:</label><br>
-        <input type="email" id="email" name="email" maxlength="150"
-            value="<?php echo htmlspecialchars($user['email']); ?>" required>
-        <br><br>
+                    <input type="text" id="full_name" name="full_name" class="form-control-custom" maxlength="100"
+                        placeholder="Enter full name" value="<?php echo e($user['full_name']); ?>" required>
+                </div>
 
-        <label for="phone">Phone Number:</label><br>
-        <input type="tel" id="phone" name="phone" maxlength="13" placeholder="0912345678 or +251912345678"
-            value="<?php echo htmlspecialchars($user['phone'] ?? ''); ?>">
-        <br><br>
+                <div class="form-group mb-3">
+                    <label for="email" class="form-label">
+                        Email Address
+                    </label>
 
-        <label for="role_id">Role:</label><br>
-        <select name="role_id" id="role_id" required>
-            <?php while ($role = $roles_result->fetch_assoc()): ?>
-                <option value="<?php echo (int) $role['id']; ?>" <?php echo (int) $user['role_id'] === (int) $role['id'] ? 'selected' : ''; ?>>
-                    <?php echo htmlspecialchars($role['role_name']); ?>
-                </option>
-            <?php endwhile; ?>
-        </select>
-        <br><br>
+                    <input type="email" id="email" name="email" class="form-control-custom" maxlength="150"
+                        placeholder="Enter email address" value="<?php echo e($user['email']); ?>" required>
+                </div>
 
-        <label for="status">Account Status:</label><br>
-        <select name="status" id="status" required>
-            <option value="active" <?php echo $user['status'] === 'active' ? 'selected' : ''; ?>>
-                Active
-            </option>
+                <div class="form-group mb-3">
+                    <label for="phone" class="form-label">
+                        Phone Number
+                    </label>
 
-            <option value="inactive" <?php echo $user['status'] === 'inactive' ? 'selected' : ''; ?>>
-                Inactive
-            </option>
-        </select>
-        <br><br>
+                    <input type="tel" id="phone" name="phone" class="form-control-custom" maxlength="13"
+                        placeholder="0912345678 or +251912345678" value="<?php echo e($user['phone'] ?? ''); ?>">
 
-        <button type="submit">Update User</button>
+                    <small class="text-muted">
+                        Enter a valid Ethiopian mobile number.
+                    </small>
+                </div>
 
-    </form>
+                <div class="form-group mb-3">
+                    <label for="role_id" class="form-label">
+                        User Role
+                    </label>
 
-    <p><a href="manage_users.php">Back to Manage Users</a></p>
+                    <select name="role_id" id="role_id" class="form-control-custom" required>
 
-</body>
+                        <?php while ($role = $roles_result->fetch_assoc()): ?>
 
-</html>
+                            <option value="<?php echo (int) $role['id']; ?>" <?php echo (int) $user['role_id'] === (int) $role['id'] ? 'selected' : ''; ?>>
+                                <?php echo e($role['role_name']); ?>
+                            </option>
+
+                        <?php endwhile; ?>
+
+                    </select>
+                </div>
+
+                <div class="form-group mb-4">
+                    <label for="status" class="form-label">
+                        Account Status
+                    </label>
+
+                    <select name="status" id="status" class="form-control-custom" required>
+
+                        <option value="active" <?php echo $user['status'] === 'active' ? 'selected' : ''; ?>>
+                            Active
+                        </option>
+
+                        <option value="inactive" <?php echo $user['status'] === 'inactive' ? 'selected' : ''; ?>>
+                            Inactive
+                        </option>
+
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-custom btn-primary-custom w-100">
+                    Update User
+                </button>
+
+            </form>
+
+            <div class="text-center mt-4">
+                <a href="manage_users.php" class="auth-link">
+                    Back to Manage Users
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<?php require_once '../includes/footer.php'; ?>

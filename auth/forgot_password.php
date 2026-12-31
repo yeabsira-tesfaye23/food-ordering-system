@@ -127,49 +127,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+// Shared page layout.
+$pageTitle = 'Forgot Password | CampusEats';
+require_once '../includes/header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<div class="row justify-content-center py-5">
+    <div class="col-12 col-md-8 col-lg-5">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Forgot Password</title>
-</head>
+        <div class="ui-card">
 
-<body>
+            <div class="text-center mb-4">
+                <h2 class="ui-card-title">Forgot Password?</h2>
 
-    <h1>Forgot Password</h1>
+                <p>
+                    Don't worry. Enter your email address below to request a password reset.
+                </p>
+            </div>
 
-    <p>
-        Enter your email address to request a password reset.
-    </p>
+            <?php if ($message !== ''): ?>
+                <div class="alert-custom alert-danger-custom mb-3" role="alert">
+                    <?php echo e($message); ?>
+                </div>
+            <?php endif; ?>
 
-    <?php if ($message !== ''): ?>
-        <p><?php echo htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?></p>
-    <?php endif; ?>
+            <form method="POST" action="">
 
-    <form method="POST" action="">
+                <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 
-        <input type="hidden" name="csrf_token"
-            value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
+                <div class="form-group mb-4">
+                    <label for="email" class="form-label">
+                        Email Address
+                    </label>
 
-        <label>Email Address:</label><br>
+                    <input type="email" id="email" name="email" class="form-control-custom" maxlength="150"
+                        placeholder="Enter your registered email" value="<?php echo e($email); ?>" autocomplete="email"
+                        required>
+                </div>
 
-        <input type="email" name="email" maxlength="150"
-            value="<?php echo htmlspecialchars($email, ENT_QUOTES, 'UTF-8'); ?>" required>
+                <button type="submit" class="btn-custom btn-primary-custom w-100">
+                    Request Password Reset
+                </button>
 
-        <br><br>
+            </form>
 
-        <button type="submit">Request Password Reset</button>
+            <div class="text-center mt-4">
+                <a href="login.php" class="auth-link">
+                    Back to Login
+                </a>
+            </div>
 
-    </form>
+        </div>
 
-    <br><br>
+    </div>
+</div>
 
-    <a href="login.php">Back to Login</a>
-
-</body>
-
-</html>
+<?php require_once '../includes/footer.php'; ?>

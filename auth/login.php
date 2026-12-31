@@ -72,46 +72,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->close();
     }
 }
+
+// Page title for the shared header
+$pageTitle = 'Login | CampusEats';
+
+require_once '../includes/header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<div class="row justify-content-center py-5">
+    <div class="col-12 col-md-8 col-lg-5">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Login</title>
-</head>
+        <div class="ui-card">
 
-<body>
+            <div class="text-center mb-4">
+                <h2 class="ui-card-title">Welcome Back</h2>
+                <p>Sign in to your CampusEats account.</p>
+            </div>
 
-    <h2>Student Login</h2>
+            <?php if ($message !== ''): ?>
+                <div class="alert-custom alert-danger-custom mb-3" role="alert">
+                    <?php echo e($message); ?>
+                </div>
+            <?php endif; ?>
 
-    <p><?php echo htmlspecialchars($message); ?></p>
+            <form method="POST" action="">
 
-    <form method="POST" action="">
+                <div class="form-group mb-3">
+                    <label for="email" class="form-label">
+                        Email Address
+                    </label>
 
-        <label>Email:</label><br>
-        <input type="email" name="email" maxlength="150" required>
-        <br><br>
+                    <input type="email" id="email" name="email" class="form-control-custom" maxlength="150"
+                        placeholder="Enter your email address" value="<?php echo e($_POST['email'] ?? ''); ?>"
+                        autocomplete="email" required>
+                </div>
 
-        <label>Password:</label><br>
-        <input type="password" name="password" required>
-        <br><br>
+                <div class="form-group mb-3">
+                    <label for="password" class="form-label">
+                        Password
+                    </label>
 
-        <button type="submit">Login</button>
+                    <input type="password" id="password" name="password" class="form-control-custom"
+                        placeholder="Enter your password" autocomplete="current-password" required>
+                </div>
 
-        <p>
-            <a href="forgot_password.php">Forgot Password?</a>
-        </p>
+                <div class="text-end mb-4">
+                    <a href="forgot_password.php" class="auth-link">
+                        Forgot Password?
+                    </a>
+                </div>
 
-    </form>
+                <button type="submit" class="btn-custom btn-primary-custom w-100">
+                    Login
+                </button>
 
-    <p>
-        Don't have an account?
-        <a href="register.php">Register here</a>
-    </p>
+            </form>
 
-</body>
+            <div class="text-center mt-4">
+                <p>
+                    Don't have an account?
+                    <a href="register.php" class="auth-link">
+                        Register here
+                    </a>
+                </p>
+            </div>
 
-</html>
+        </div>
+
+    </div>
+</div>
+
+<?php require_once '../includes/footer.php'; ?>
