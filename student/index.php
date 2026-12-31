@@ -1,3 +1,7 @@
+<?php
+include("../config/database.php");
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,7 +14,6 @@
 
 <body>
 
-   
     <header>
         <h1>Welcome to Food Ordering System</h1>
 
@@ -19,7 +22,6 @@
         </p>
     </header>
 
-    
     <nav>
         <a href="index.php">Home</a>
         <a href="restaurants.php">Restaurants</a>
@@ -40,7 +42,6 @@
             <div class="restaurant-container">
 
                 <?php
-                include("../config/database.php");
 
                 $sql = "SELECT * FROM restaurants WHERE availability = 1";
                 $result = mysqli_query($con, $sql);
@@ -57,8 +58,8 @@
 
                         echo "<p>" . htmlspecialchars($row['phone']) . "</p>";
 
-                        echo "<a href='foods.php?restaurant_id=" .
-                        (int)$row['restaurant_id'] . "'>";
+                        echo "<a href='../customer/foods.php?restaurant_id=" .
+                        (int)$row['id'] . "'>";
 
                         echo "View Menu";
 
@@ -70,6 +71,7 @@
                 } else {
                     echo "<p>No restaurants available.</p>";
                 }
+
                 ?>
 
             </div>
@@ -77,7 +79,6 @@
         </section>
 
 
-        
         <section class="categories-section">
 
             <h2>Food Categories</h2>
@@ -105,7 +106,6 @@
         </section>
 
 
-        
         <section class="food-search">
 
             <h2>Find Your Favorite Food</h2>

@@ -2,8 +2,8 @@
 <?php
 
 require_once "../includes/functions.php";
-require_once "../config/db.php";
-
+require_once "../config/database.php";
+$conn=$con;
 // STEP 1: Check customer login
 if (!isLoggedIn()) {
     die("Please log in before placing an order.");
@@ -237,11 +237,7 @@ try {
 
     $conn->rollback();
 
-    error_log("CampusEats order error: " . $error->getMessage());
-
-    die(
-        "Order failed. Please try again or contact the administrator."
-    );
+    die("Order failed because: " . htmlspecialchars($error->getMessage()));
 }
 
 ?>

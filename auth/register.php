@@ -1,6 +1,8 @@
+```php
 <?php
+
 require_once '../includes/auth.php';
-require_once '../config/db.php';
+require_once '../../config/database.php';
 
 $message = '';
 $full_name = '';
@@ -14,7 +16,7 @@ if (empty($_SESSION['csrf_token'])) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // 1. Verify CSRF token.
+    // Verify CSRF token.
     if (
         !isset($_POST['csrf_token'], $_SESSION['csrf_token']) ||
         !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
@@ -23,14 +25,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } else {
 
-        // 2. Receive form data.
+        // Get form information.
         $full_name = trim($_POST['full_name'] ?? '');
         $email = trim($_POST['email'] ?? '');
         $phone = trim($_POST['phone'] ?? '');
         $password = $_POST['password'] ?? '';
         $confirm_password = $_POST['confirm_password'] ?? '';
 
-        // 3. Validate required fields.
+        // Validate required fields.
         if (
             $full_name === '' ||
             $email === '' ||
@@ -39,55 +41,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ) {
             $message = 'Please fill in all required fields.';
 
-            // 4. Check field lengths.
-        } elseif (
-            strlen($full_name) > 100 ||
-            strlen($email) > 150 ||
-            strlen($phone) > 20
-        ) {
-            $message = 'One or more fields exceed the allowed length.';
+        } elseif (strlen($full_name) > 100 ||
+                  strlen($email) > 150 ||
+                  strlen($phone) > 20) {
 
-            // 5. Validate name.
-        } elseif (
-            !preg_match(
-                "/^[\p{L}\p{M}]+(?:[ '\x{2019}-][\p{L}\p{M}]+)*$/u",
-                $full_name
-            )
-        ) {
-            $message = 'Please enter a valid name using letters.';
+            $message = 'One or more fields are too long.';
 
-            // 6. Validate email.
+        } elseif (!preg_match(
+            "/^[\p{L}\p{M}]+(?:[ '\x{2019}-][\p{L}\p{M}]+)*$/u",
+            $full_name
+        )) {
+            $message = 'Please enter a valid full name.';
+
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $message = 'Please enter a valid email address.';
 
-            // 7. Validate Ethiopian mobile number.
         } elseif (
             $phone !== '' &&
             !preg_match('/^(?:0[79][0-9]{8}|\+251[79][0-9]{8})$/', $phone)
         ) {
-            $message = 'Please enter a valid Ethiopian mobile number, such as 0912345678 or +251912345678.';
+            $message = 'Please enter a valid Ethiopian phone number.';
 
-            // 8. Check password length.
         } elseif (strlen($password) < 8) {
             $message = 'Password must contain at least 8 characters.';
 
-            // 9. Require uppercase letter.
         } elseif (!preg_match('/[A-Z]/', $password)) {
-            $message = 'Password must contain at least one uppercase letter.';
+            $message = 'Password must contain an uppercase letter.';
 
-            // 10. Require lowercase letter.
         } elseif (!preg_match('/[a-z]/', $password)) {
-            $message = 'Password must contain at least one lowercase letter.';
+            $message = 'Password must contain a lowercase letter.';
 
-            // 11. Require number.
         } elseif (!preg_match('/[0-9]/', $password)) {
-            $message = 'Password must contain at least one number.';
+            $message = 'Password must contain a number.';
 
-            // 12. Require special character.
         } elseif (!preg_match('/[^A-Za-z0-9]/', $password)) {
-            $message = 'Password must contain at least one special character.';
+            $message = 'Password must contain a special character.';
 
-            // 13. Confirm password.
         } elseif ($password !== $confirm_password) {
             $message = 'Passwords do not match.';
 
@@ -95,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
 
-                // 14. Check whether email already exists.
+                // Check existing email.
                 $check = $conn->prepare(
                     "SELECT id FROM users WHERE email = ?"
                 );
@@ -109,20 +98,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $check->close();
 
                 if ($email_exists) {
+
                     $message = 'This email is already registered.';
 
                 } else {
 
-                    // 15. Hash the password.
+                    // Hash password.
                     $password_hash = password_hash(
                         $password,
                         PASSWORD_DEFAULT
                     );
 
-                    // 16. Assign customer role.
+                    // Customer role ID.
                     $role_id = 2;
 
-                    // 17. Insert new user.
+                    // Insert new user.
                     $stmt = $conn->prepare(
                         "INSERT INTO users
                         (full_name, email, phone, password_hash, role_id)
@@ -142,16 +132,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         $message = 'Registration successful! You can now log in.';
 
-                        // Generate a fresh CSRF token.
-                        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-
-                        // Clear form fields.
                         $full_name = '';
                         $email = '';
                         $phone = '';
 
+                        $_SESSION['csrf_token'] =
+                            bin2hex(random_bytes(32));
+
                     } else {
-                        $message = 'Registration failed. Please try again.';
+
+                        $message = 'Registration failed: ' .
+                            htmlspecialchars($stmt->error);
                     }
 
                     $stmt->close();
@@ -159,11 +150,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             } catch (mysqli_sql_exception $e) {
 
-                if ($e->getCode() === 1062) {
-                    $message = 'This email is already registered.';
-                } else {
-                    $message = 'A database error occurred. Please try again.';
-                }
+                $message = 'Database error: ' .
+                    htmlspecialchars($e->getMessage());
             }
         }
     }
@@ -176,6 +164,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Student Registration</title>
 </head>
 
@@ -184,29 +173,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <h2>Create Your Account</h2>
 
     <?php if ($message !== ''): ?>
-        <p><?php echo htmlspecialchars($message); ?></p>
+        <p>
+            <?php echo $message; ?>
+        </p>
     <?php endif; ?>
 
     <form method="POST" action="">
 
-        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+        <input
+            type="hidden"
+            name="csrf_token"
+            value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>"
+        >
 
         <label>Full Name:</label><br>
-        <input type="text" name="full_name" maxlength="100" value="<?php echo htmlspecialchars($full_name); ?>"
-            required>
+        <input
+            type="text"
+            name="full_name"
+            maxlength="100"
+            value="<?php echo htmlspecialchars($full_name); ?>"
+            required
+        >
         <br><br>
 
         <label>Email:</label><br>
-        <input type="email" name="email" maxlength="150" value="<?php echo htmlspecialchars($email); ?>" required>
+        <input
+            type="email"
+            name="email"
+            maxlength="150"
+            value="<?php echo htmlspecialchars($email); ?>"
+            required
+        >
         <br><br>
 
         <label>Phone Number:</label><br>
-        <input type="tel" name="phone" maxlength="13" placeholder="0912345678 or +251912345678"
-            value="<?php echo htmlspecialchars($phone); ?>">
+        <input
+            type="tel"
+            name="phone"
+            maxlength="13"
+            placeholder="0912345678 or +251912345678"
+            value="<?php echo htmlspecialchars($phone); ?>"
+        >
         <br><br>
 
         <label>Password:</label><br>
-        <input type="password" name="password" minlength="8" required>
+        <input
+            type="password"
+            name="password"
+            minlength="8"
+            required
+        >
+
         <p>
             Password must contain at least 8 characters,
             an uppercase letter, a lowercase letter,
@@ -214,7 +231,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </p>
 
         <label>Confirm Password:</label><br>
-        <input type="password" name="confirm_password" minlength="8" required>
+        <input
+            type="password"
+            name="confirm_password"
+            minlength="8"
+            required
+        >
         <br><br>
 
         <button type="submit">Register</button>
@@ -229,3 +251,4 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </body>
 
 </html>
+```

@@ -11,7 +11,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Project base URL.
 if (!defined('BASE_URL')) {
-    define('BASE_URL', '/food-ordering-system');
+    define('BASE_URL', '/food_ordering_system');
 }
 
 // Safely display text in HTML.
