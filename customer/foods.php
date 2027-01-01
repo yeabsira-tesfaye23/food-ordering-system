@@ -87,7 +87,7 @@ if (mysqli_num_rows($result) > 0) {
         echo "<p>" . htmlspecialchars($row['description']) . "</p>";
 
         if (!empty($row['image'])) {
-            echo "<img src='../../../assets/images/" . htmlspecialchars($row['image']) . "' style='width:150px; height:120px; object-fit:cover;'>";
+            echo "<img src='../assets/images/" . htmlspecialchars($row['image']) . "' style='width:150px; height:120px; object-fit:cover;'>";
         }
 
         echo "<form action='cart.php' method='POST'>";
