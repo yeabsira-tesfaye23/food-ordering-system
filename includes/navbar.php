@@ -62,6 +62,10 @@ $dashboardLink = $dashboardLinks[$role ?? ''] ?? null;
                             Manage Orders
                         </a>
 
+                        <a href="<?php echo e(url('restaurant/manage_food.php')); ?>">
+                            Manage Food
+                        </a>
+
                     <?php endif; ?>
 
                 </div>

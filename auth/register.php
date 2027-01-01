@@ -1,22 +1,25 @@
-```php
 <?php
 
 require_once '../includes/auth.php';
 require_once '../config/database.php';
-$conn=$con;
+
+$conn = $con;
+
 $message = '';
+$message_type = 'danger';
+
 $full_name = '';
 $email = '';
 $phone = '';
 
-// Generate CSRF token.
+// Generate CSRF token
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // Verify CSRF token.
+    // Verify CSRF token
     if (
         !isset($_POST['csrf_token'], $_SESSION['csrf_token']) ||
         !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
@@ -25,14 +28,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } else {
 
-        // Get form information.
         $full_name = trim($_POST['full_name'] ?? '');
         $email = trim($_POST['email'] ?? '');
         $phone = trim($_POST['phone'] ?? '');
         $password = $_POST['password'] ?? '';
         $confirm_password = $_POST['confirm_password'] ?? '';
 
-        // Validate required fields.
         if (
             $full_name === '' ||
             $email === '' ||
@@ -41,10 +42,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ) {
             $message = 'Please fill in all required fields.';
 
-        } elseif (strlen($full_name) > 100 ||
-                  strlen($email) > 150 ||
-                  strlen($phone) > 20) {
-
+        } elseif (
+            strlen($full_name) > 100 ||
+            strlen($email) > 150 ||
+            strlen($phone) > 20
+        ) {
             $message = 'One or more fields are too long.';
 
         } elseif (!preg_match(
@@ -84,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             try {
 
-                // Check existing email.
+                // Check existing email
                 $check = $conn->prepare(
                     "SELECT id FROM users WHERE email = ?"
                 );
@@ -103,16 +105,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 } else {
 
-                    // Hash password.
+                    // Hash password
                     $password_hash = password_hash(
                         $password,
                         PASSWORD_DEFAULT
                     );
 
-                    // Customer role ID.
+                    // Customer role ID
                     $role_id = 2;
 
-                    // Insert new user.
+                    // Insert new user
                     $stmt = $conn->prepare(
                         "INSERT INTO users
                         (full_name, email, phone, password_hash, role_id)
@@ -131,6 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($stmt->execute()) {
 
                         $message = 'Registration successful! You can now log in.';
+                        $message_type = 'success';
 
                         $full_name = '';
                         $email = '';
@@ -156,99 +159,154 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+// Page title
+$pageTitle = 'Register | CampusEats';
+
+require_once '../includes/header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<div class="row justify-content-center py-5">
+    <div class="col-12 col-md-9 col-lg-7 col-xl-6">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <div class="ui-card">
 
-    <title>Student Registration</title>
-</head>
+            <div class="text-center mb-4">
+                <h2 class="ui-card-title">Create Your Account</h2>
 
-<body>
+                <p>
+                    Join CampusEats and start ordering your favorite food.
+                </p>
+            </div>
 
-    <h2>Create Your Account</h2>
+            <?php if ($message !== ''): ?>
+                <div class="alert-custom alert-<?php echo e($message_type); ?>-custom" role="alert">
+                    <?php echo e($message); ?>
+                </div>
+            <?php endif; ?>
 
-    <?php if ($message !== ''): ?>
-        <p>
-            <?php echo $message; ?>
-        </p>
-    <?php endif; ?>
+            <form method="POST" action="">
 
-    <form method="POST" action="">
+                <input type="hidden" name="csrf_token"
+                    value="<?php echo e($_SESSION['csrf_token']); ?>">
 
-        <input
-            type="hidden"
-            name="csrf_token"
-            value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>"
-        >
+                <div class="form-group mb-3">
+                    <label for="full_name" class="form-label">
+                        Full Name *
+                    </label>
 
-        <label>Full Name:</label><br>
-        <input
-            type="text"
-            name="full_name"
-            maxlength="100"
-            value="<?php echo htmlspecialchars($full_name); ?>"
-            required
-        >
-        <br><br>
+                    <input
+                        type="text"
+                        id="full_name"
+                        name="full_name"
+                        class="form-control-custom"
+                        maxlength="100"
+                        placeholder="Enter your full name"
+                        value="<?php echo e($full_name); ?>"
+                        autocomplete="name"
+                        required>
+                </div>
 
-        <label>Email:</label><br>
-        <input
-            type="email"
-            name="email"
-            maxlength="150"
-            value="<?php echo htmlspecialchars($email); ?>"
-            required
-        >
-        <br><br>
+                <div class="form-group mb-3">
+                    <label for="email" class="form-label">
+                        Email Address *
+                    </label>
 
-        <label>Phone Number:</label><br>
-        <input
-            type="tel"
-            name="phone"
-            maxlength="13"
-            placeholder="0912345678 or +251912345678"
-            value="<?php echo htmlspecialchars($phone); ?>"
-        >
-        <br><br>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control-custom"
+                        maxlength="150"
+                        placeholder="Enter your email address"
+                        value="<?php echo e($email); ?>"
+                        autocomplete="email"
+                        required>
+                </div>
 
-        <label>Password:</label><br>
-        <input
-            type="password"
-            name="password"
-            minlength="8"
-            required
-        >
+                <div class="form-group mb-3">
+                    <label for="phone" class="form-label">
+                        Phone Number
+                        <span class="text-muted">(Optional)</span>
+                    </label>
 
-        <p>
-            Password must contain at least 8 characters,
-            an uppercase letter, a lowercase letter,
-            a number, and a special character.
-        </p>
+                    <input
+                        type="tel"
+                        id="phone"
+                        name="phone"
+                        class="form-control-custom"
+                        maxlength="13"
+                        placeholder="0912345678 or +251912345678"
+                        value="<?php echo e($phone); ?>"
+                        autocomplete="tel">
 
-        <label>Confirm Password:</label><br>
-        <input
-            type="password"
-            name="confirm_password"
-            minlength="8"
-            required
-        >
-        <br><br>
+                    <small class="text-muted">
+                        Enter a valid Ethiopian mobile number.
+                    </small>
+                </div>
 
-        <button type="submit">Register</button>
+                <div class="form-group mb-3">
+                    <label for="password" class="form-label">
+                        Password *
+                    </label>
 
-    </form>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control-custom"
+                        minlength="8"
+                        placeholder="Create a strong password"
+                        autocomplete="new-password"
+                        required>
 
-    <p>
-        Already have an account?
-        <a href="login.php">Login here</a>
-    </p>
+                    <small class="text-muted d-block mt-2">
+                        Your password must contain:
+                    </small>
 
-</body>
+                    <ul class="text-muted small mt-1 mb-0">
+                        <li>At least 8 characters</li>
+                        <li>At least one uppercase letter (A-Z)</li>
+                        <li>At least one lowercase letter (a-z)</li>
+                        <li>At least one number (0-9)</li>
+                        <li>At least one special character</li>
+                    </ul>
+                </div>
 
-</html>
-```
+                <div class="form-group mb-4">
+                    <label for="confirm_password" class="form-label">
+                        Confirm Password *
+                    </label>
+
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        class="form-control-custom"
+                        minlength="8"
+                        placeholder="Enter your password again"
+                        autocomplete="new-password"
+                        required>
+                </div>
+
+                <button type="submit" class="btn-custom btn-primary-custom w-100">
+                    Create Account
+                </button>
+
+            </form>
+
+            <div class="text-center mt-4">
+                <p>
+                    Already have an account?
+                    <a href="login.php" class="auth-link">
+                        Login here
+                    </a>
+                </p>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<?php require_once '../includes/footer.php'; ?>

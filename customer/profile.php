@@ -5,14 +5,14 @@ require_once '../config/db.php';
 requireLogin();
 
 $message = '';
-$message_type = 'error';
+$message_type = 'danger';
 
-// Generate CSRF token
+// Generate CSRF token.
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Get current user information
+// Get current user information.
 $user_id = (int) $_SESSION['user_id'];
 
 $stmt = $conn->prepare(
@@ -34,7 +34,7 @@ if (!$user) {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // Verify CSRF token
+    // Verify CSRF token.
     if (
         !isset($_POST['csrf_token']) ||
         !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])
@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $email = trim($_POST['email'] ?? '');
         $phone = trim($_POST['phone'] ?? '');
 
-        // Validate required fields
+        // Validate required fields.
         if ($full_name === '' || $email === '') {
             $message = 'Full name and email are required.';
 
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } else {
 
-            // Check whether another user already uses this email
+            // Check whether another user already uses this email.
             $stmt = $conn->prepare(
                 "SELECT id
                  FROM users
@@ -115,11 +115,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt->execute();
                     $stmt->close();
 
-                    // Update session information
+                    // Update session information.
                     $_SESSION['full_name'] = $full_name;
                     $_SESSION['email'] = $email;
 
-                    // Update displayed information
+                    // Update displayed information.
                     $user['full_name'] = $full_name;
                     $user['email'] = $email;
                     $user['phone'] = $phone;
@@ -134,52 +134,84 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+// Shared page layout.
+$pageTitle = 'My Profile | CampusEats';
+require_once '../includes/header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<div class="row justify-content-center py-5">
+    <div class="col-12 col-md-9 col-lg-7">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Profile</title>
-</head>
+        <div class="ui-card">
 
-<body>
+            <div class="text-center mb-4">
+                <h2 class="ui-card-title">My Profile</h2>
 
-    <h2>My Profile</h2>
+                <p>
+                    View and update your personal account information.
+                </p>
+            </div>
 
-    <?php if ($message !== ''): ?>
-        <p style="color: <?php echo $message_type === 'success' ? 'green' : 'red'; ?>;">
-            <?php echo htmlspecialchars($message); ?>
-        </p>
-    <?php endif; ?>
+            <?php if ($message !== ''): ?>
+                <div class="alert-custom alert-<?php echo e($message_type); ?>-custom mb-3" role="alert">
+                    <?php echo e($message); ?>
+                </div>
+            <?php endif; ?>
 
-    <form method="POST" action="profile.php">
+            <form method="POST" action="profile.php">
 
-        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+                <input type="hidden" name="csrf_token" value="<?php echo e($_SESSION['csrf_token']); ?>">
 
-        <label for="full_name">Full Name:</label><br>
-        <input type="text" id="full_name" name="full_name" maxlength="100"
-            value="<?php echo htmlspecialchars($user['full_name']); ?>" required>
-        <br><br>
+                <div class="form-group mb-3">
+                    <label for="full_name" class="form-label">
+                        Full Name
+                    </label>
 
-        <label for="email">Email:</label><br>
-        <input type="email" id="email" name="email" maxlength="150"
-            value="<?php echo htmlspecialchars($user['email']); ?>" required>
-        <br><br>
+                    <input type="text" id="full_name" name="full_name" class="form-control-custom" maxlength="100"
+                        placeholder="Enter your full name" value="<?php echo e($user['full_name']); ?>"
+                        autocomplete="name" required>
+                </div>
 
-        <label for="phone">Phone Number:</label><br>
-        <input type="tel" id="phone" name="phone" maxlength="13" placeholder="0912345678 or +251912345678"
-            value="<?php echo htmlspecialchars($user['phone'] ?? ''); ?>">
-        <br><br>
+                <div class="form-group mb-3">
+                    <label for="email" class="form-label">
+                        Email Address
+                    </label>
 
-        <button type="submit">Update Profile</button>
+                    <input type="email" id="email" name="email" class="form-control-custom" maxlength="150"
+                        placeholder="Enter your email address" value="<?php echo e($user['email']); ?>"
+                        autocomplete="email" required>
+                </div>
 
-    </form>
+                <div class="form-group mb-4">
+                    <label for="phone" class="form-label">
+                        Phone Number
+                    </label>
 
-    <p><a href="../index.php">Back to Home</a></p>
+                    <input type="tel" id="phone" name="phone" class="form-control-custom" maxlength="13"
+                        placeholder="0912345678 or +251912345678" value="<?php echo e($user['phone'] ?? ''); ?>"
+                        autocomplete="tel">
 
-</body>
+                    <small class="text-muted">
+                        Enter a valid Ethiopian mobile number. This field is optional.
+                    </small>
+                </div>
 
-</html>
+                <button type="submit" class="btn-custom btn-primary-custom w-100">
+                    Update Profile
+                </button>
+
+            </form>
+
+            <div class="text-center mt-4">
+                <a href="../index.php" class="auth-link">
+                    Back to Home
+                </a>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<?php require_once '../includes/footer.php'; ?>

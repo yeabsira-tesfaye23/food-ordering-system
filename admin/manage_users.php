@@ -36,137 +36,179 @@ try {
     $message = 'Unable to retrieve users. Please try again.';
 }
 
+// Shared page layout.
+$pageTitle = 'Manage Users | CampusEats';
+require_once '../includes/header.php';
+
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
+<div class="py-4">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Users</title>
-</head>
+    <div class="page-heading mb-4">
+        <h1>Manage Users</h1>
 
-<body>
+        <p>
+            Welcome, <?php echo e($_SESSION['full_name']); ?>.
+            View and manage registered CampusEats users.
+        </p>
+    </div>
 
-    <h1>Manage Users</h1>
+    <div class="ui-card">
 
-    <p>
-        Welcome, <?php echo htmlspecialchars($_SESSION['full_name']); ?>
-    </p>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
 
-    <h2>Registered Users</h2>
+            <h2 class="ui-card-title mb-0">
+                Registered Users
+            </h2>
 
-    <?php if ($message !== ''): ?>
+        </div>
 
-        <p><?php echo htmlspecialchars($message); ?></p>
+        <?php if ($message !== ''): ?>
 
-    <?php elseif ($result && $result->num_rows > 0): ?>
+            <div class="alert-custom alert-danger-custom mb-3" role="alert">
+                <?php echo e($message); ?>
+            </div>
 
-        <table border="1" cellpadding="10">
+        <?php elseif ($result && $result->num_rows > 0): ?>
 
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Full Name</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Registration Date</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
+            <div class="table-wrapper">
 
-            <tbody>
+                <table class="table-custom">
 
-                <?php while ($user = $result->fetch_assoc()): ?>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Registration Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
 
-                    <tr>
+                    <tbody>
 
-                        <td>
-                            <?php echo (int) $user['id']; ?>
-                        </td>
+                        <?php while ($user = $result->fetch_assoc()): ?>
 
-                        <td>
-                            <?php echo htmlspecialchars($user['full_name']); ?>
-                        </td>
+                            <tr>
 
-                        <td>
-                            <?php echo htmlspecialchars($user['email']); ?>
-                        </td>
+                                <td>
+                                    <?php echo (int) $user['id']; ?>
+                                </td>
 
-                        <td>
-                            <?php echo htmlspecialchars($user['phone'] ?? ''); ?>
-                        </td>
+                                <td>
+                                    <?php echo e($user['full_name']); ?>
+                                </td>
 
-                        <td>
-                            <?php echo htmlspecialchars($user['role_name']); ?>
-                        </td>
+                                <td>
+                                    <?php echo e($user['email']); ?>
+                                </td>
 
-                        <td>
-                            <?php echo htmlspecialchars($user['status'] ?? ''); ?>
-                        </td>
+                                <td>
+                                    <?php echo e($user['phone'] ?? ''); ?>
+                                </td>
 
-                        <td>
-                            <?php echo htmlspecialchars($user['created_at'] ?? ''); ?>
-                        </td>
+                                <td>
+                                    <?php echo e($user['role_name']); ?>
+                                </td>
 
-                        <td>
+                                <td>
 
-                            <a href="edit_user.php?id=<?php echo (int) $user['id']; ?>">
-                                Edit
-                            </a>
+                                    <?php if ($user['status'] === 'active'): ?>
 
-                            <?php if ((int) $user['id'] !== (int) $_SESSION['user_id']): ?>
+                                        <span class="status-success">
+                                            Active
+                                        </span>
 
-                                <form action="toggle_user_status.php" method="POST" style="display: inline;">
+                                    <?php else: ?>
 
-                                    <input type="hidden" name="user_id" value="<?php echo (int) $user['id']; ?>">
+                                        <span class="status-danger">
+                                            Inactive
+                                        </span>
 
-                                    <input type="hidden" name="csrf_token"
-                                        value="<?php echo htmlspecialchars($_SESSION['csrf_token']); ?>">
+                                    <?php endif; ?>
 
-                                    <button type="submit">
-                                        <?php
-                                        echo $user['status'] === 'active'
-                                            ? 'Deactivate'
-                                            : 'Activate';
-                                        ?>
-                                    </button>
+                                </td>
 
-                                </form>
+                                <td>
+                                    <?php echo e($user['created_at'] ?? ''); ?>
+                                </td>
 
-                            <?php else: ?>
+                                <td>
 
-                                <span>Current account</span>
+                                    <div class="d-flex flex-wrap gap-2">
 
-                            <?php endif; ?>
+                                        <a href="edit_user.php?id=<?php echo (int) $user['id']; ?>"
+                                            class="btn-custom btn-secondary-custom">
+                                            Edit
+                                        </a>
 
-                        </td>
+                                        <?php if ((int) $user['id'] !== (int) $_SESSION['user_id']): ?>
 
-                    </tr>
+                                            <form action="toggle_user_status.php" method="POST">
 
-                <?php endwhile; ?>
+                                                <input type="hidden" name="user_id" value="<?php echo (int) $user['id']; ?>">
 
-            </tbody>
+                                                <input type="hidden" name="csrf_token"
+                                                    value="<?php echo e($_SESSION['csrf_token']); ?>">
 
-        </table>
+                                                <button type="submit"
+                                                    class="btn-custom <?php echo $user['status'] === 'active' ? 'btn-danger-custom' : 'btn-primary-custom'; ?>">
+                                                    <?php
+                                                    echo $user['status'] === 'active'
+                                                        ? 'Deactivate'
+                                                        : 'Activate';
+                                                    ?>
+                                                </button>
 
-    <?php elseif ($result): ?>
+                                            </form>
 
-        <p>No registered users found.</p>
+                                        <?php else: ?>
 
-    <?php else: ?>
+                                            <span class="status-neutral">
+                                                Current Account
+                                            </span>
 
-        <p>Unable to retrieve users. Please try again.</p>
+                                        <?php endif; ?>
 
-    <?php endif; ?>
+                                    </div>
 
-    <br>
+                                </td>
 
-    <a href="../index.php">Back to Home</a>
+                            </tr>
 
-</body>
+                        <?php endwhile; ?>
 
-</html>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        <?php elseif ($result): ?>
+
+            <p class="text-muted">
+                No registered users found.
+            </p>
+
+        <?php else: ?>
+
+            <div class="alert-custom alert-danger-custom" role="alert">
+                Unable to retrieve users. Please try again.
+            </div>
+
+        <?php endif; ?>
+
+        <div class="mt-4">
+            <a href="../index.php" class="auth-link">
+                Back to Home
+            </a>
+        </div>
+
+    </div>
+
+</div>
+
+<?php require_once '../includes/footer.php'; ?>
