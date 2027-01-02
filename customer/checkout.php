@@ -4,8 +4,8 @@
 session_start();
 
 require_once "../includes/functions.php";
-require_once "../config/db.php";
-
+require_once "../config/database.php";
+$conn=$con;
 // STEP 1: Check customer login
 if (!isLoggedIn()) {
     die("Please log in before checking out.");

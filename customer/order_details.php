@@ -1,31 +1,40 @@
-
 <?php
-require_once "../includes/functions.php";
-require_once "../config/db.php";
 
-// Check customer login
+require_once "../includes/functions.php";
+require_once "../config/database.php";
+
+$conn = $con;
+
+// STEP 1: CHECK LOGIN
 if (!isLoggedIn()) {
-    die("Please log in to view your order details.");
+    header("Location: ../auth/login.php");
+    exit;
 }
 
-$customer_id = $_SESSION['user_id'];
+$customer_id = (int) $_SESSION['user_id'];
 
-// Accept either ?id= or ?order_id=
+// STEP 2: GET ORDER ID
 $order_id = $_GET['order_id'] ?? $_GET['id'] ?? null;
 
-// Validate order ID
-if (!$order_id || !filter_var($order_id, FILTER_VALIDATE_INT) || $order_id <= 0) {
+if (
+    !$order_id ||
+    !filter_var($order_id, FILTER_VALIDATE_INT) ||
+    $order_id <= 0
+) {
     die("Invalid order ID.");
 }
 
-// Retrieve order information
+$order_id = (int)$order_id;
+
+// STEP 3: GET ONLY THE CUSTOMER'S ORDER
 $stmt = $conn->prepare(
-    "SELECT orders.id,
-            restaurants.restaurant_name,
-            orders.total_amount,
-            orders.delivery_address,
-            orders.order_status,
-            orders.created_at
+    "SELECT
+        orders.id,
+        restaurants.restaurant_name,
+        orders.total_amount,
+        orders.delivery_address,
+        orders.order_status,
+        orders.created_at
      FROM orders
      JOIN restaurants
         ON orders.restaurant_id = restaurants.id
@@ -41,19 +50,20 @@ $stmt->execute();
 
 $result = $stmt->get_result();
 $order = $result->fetch_assoc();
+
 $stmt->close();
 
-// Make sure this order belongs to the logged-in customer
 if (!$order) {
     die("Order not found or you do not have permission to view it.");
 }
 
-// Retrieve food items belonging to this order
+// STEP 4: GET ORDER ITEMS
 $stmt = $conn->prepare(
-    "SELECT food_items.food_name,
-            order_items.quantity,
-            order_items.unit_price,
-            order_items.subtotal
+    "SELECT
+        food_items.food_name,
+        order_items.quantity,
+        order_items.unit_price,
+        order_items.subtotal
      FROM order_items
      JOIN food_items
         ON order_items.food_item_id = food_items.id
@@ -77,14 +87,14 @@ while ($item = $items_result->fetch_assoc()) {
 
 $stmt->close();
 
-// Page title and shared header
+// PAGE TITLE
 $pageTitle = "Order #" . $order['id'] . " | CampusEats";
 
-require_once "../includes/header.php";
-
-// Determine order status styling
+// STATUS STYLE
 function orderDetailsStatusClass($status) {
+
     switch ($status) {
+
         case "delivered":
             return "status-success";
 
@@ -98,75 +108,116 @@ function orderDetailsStatusClass($status) {
             return "status-neutral";
     }
 }
+
+require_once "../includes/header.php";
+
 ?>
 
-<!-- Page heading -->
 <div class="page-heading">
-    <p class="text-muted-custom mb-2">CUSTOMER ACCOUNT / ORDER DETAILS</p>
+
+    <p class="text-muted-custom mb-2">
+        CUSTOMER ACCOUNT / ORDER DETAILS
+    </p>
 
     <h1>Order #<?= (int)$order['id'] ?></h1>
 
     <p>Review your order information and purchased items.</p>
+
 </div>
 
-<!-- Back button -->
+
 <div class="mb-4">
-    <a href="order_history.php" class="btn-custom btn-secondary-custom">
+
+    <a href="order_history.php"
+       class="btn-custom btn-secondary-custom">
+
         &larr; Back to My Orders
+
     </a>
+
 </div>
 
-<!-- Main order information -->
+
 <div class="row g-4">
 
     <div class="col-lg-8">
 
-        <!-- Restaurant and order information -->
         <div class="ui-card mb-4">
 
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
 
                 <div>
-                    <p class="text-muted-custom mb-1">RESTAURANT</p>
+
+                    <p class="text-muted-custom mb-1">
+                        RESTAURANT
+                    </p>
 
                     <h3 class="ui-card-title">
                         <?= e($order['restaurant_name']) ?>
                     </h3>
+
                 </div>
 
-                <span class="status <?= orderDetailsStatusClass($order['order_status']) ?>">
+                <span class="status <?= e(orderDetailsStatusClass($order['order_status'])) ?>">
+
                     <?= e(ucwords(str_replace("_", " ", $order['order_status']))) ?>
+
                 </span>
 
             </div>
 
+
             <div class="row g-3">
 
                 <div class="col-md-6">
-                    <p class="text-muted-custom mb-1">Order Number</p>
-                    <strong>#<?= (int)$order['id'] ?></strong>
+
+                    <p class="text-muted-custom mb-1">
+                        Order Number
+                    </p>
+
+                    <strong>
+                        #<?= (int)$order['id'] ?>
+                    </strong>
+
                 </div>
 
+
                 <div class="col-md-6">
-                    <p class="text-muted-custom mb-1">Order Date</p>
+
+                    <p class="text-muted-custom mb-1">
+                        Order Date
+                    </p>
+
                     <strong>
                         <?= e(date("M d, Y - h:i A", strtotime($order['created_at']))) ?>
                     </strong>
+
                 </div>
 
+
                 <div class="col-12">
-                    <p class="text-muted-custom mb-1">Delivery Address</p>
-                    <strong><?= e($order['delivery_address']) ?></strong>
+
+                    <p class="text-muted-custom mb-1">
+                        Delivery Address
+                    </p>
+
+                    <strong>
+                        <?= e($order['delivery_address']) ?>
+                    </strong>
+
                 </div>
 
             </div>
 
         </div>
 
-        <!-- Ordered food items -->
+
         <div class="ui-card">
 
-            <h3 class="ui-card-title mb-4">Ordered Items</h3>
+            <h3 class="ui-card-title mb-4">
+                Ordered Items
+            </h3>
+
 
             <?php if (empty($items)): ?>
 
@@ -181,13 +232,16 @@ function orderDetailsStatusClass($status) {
                     <table class="table-custom">
 
                         <thead>
+
                             <tr>
                                 <th>Food Item</th>
                                 <th>Quantity</th>
                                 <th>Unit Price</th>
                                 <th>Subtotal</th>
                             </tr>
+
                         </thead>
+
 
                         <tbody>
 
@@ -196,7 +250,9 @@ function orderDetailsStatusClass($status) {
                                 <tr>
 
                                     <td>
-                                        <strong><?= e($item['food_name']) ?></strong>
+                                        <strong>
+                                            <?= e($item['food_name']) ?>
+                                        </strong>
                                     </td>
 
                                     <td>
@@ -229,41 +285,66 @@ function orderDetailsStatusClass($status) {
 
     </div>
 
-    <!-- Order total summary -->
+
     <div class="col-lg-4">
 
         <div class="ui-card">
 
-            <h3 class="ui-card-title mb-4">Payment Summary</h3>
+            <h3 class="ui-card-title mb-4">
+                Payment Summary
+            </h3>
+
 
             <div class="d-flex justify-content-between mb-3">
-                <span class="text-muted-custom">Items</span>
-                <strong><?= count($items) ?></strong>
+
+                <span class="text-muted-custom">
+                    Items
+                </span>
+
+                <strong>
+                    <?= count($items) ?>
+                </strong>
+
             </div>
 
+
             <div class="d-flex justify-content-between mb-3">
-                <span class="text-muted-custom">Order Status</span>
+
+                <span class="text-muted-custom">
+                    Order Status
+                </span>
 
                 <strong>
                     <?= e(ucwords(str_replace("_", " ", $order['order_status']))) ?>
                 </strong>
+
             </div>
+
 
             <hr>
 
+
             <div class="d-flex justify-content-between align-items-center">
 
-                <span><strong>Total Amount</strong></span>
+                <span>
+                    <strong>Total Amount</strong>
+                </span>
 
                 <h3 class="mb-0">
+
                     <?= number_format((float)$order['total_amount'], 2) ?>
+
                     <small>ETB</small>
+
                 </h3>
 
             </div>
 
+
             <p class="text-muted-custom mt-3 mb-0">
+
                 Thank you for ordering with CampusEats.
+
             </p>
 
         </div>
@@ -271,5 +352,6 @@ function orderDetailsStatusClass($status) {
     </div>
 
 </div>
+
 
 <?php require_once "../includes/footer.php"; ?>
