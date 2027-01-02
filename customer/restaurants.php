@@ -1,13 +1,17 @@
+```php
 <?php
 
 require_once "../config/database.php";
-$conn=$con;
+
+$conn = $con;
+
 $sql = "SELECT * FROM restaurants WHERE availability = 1";
 
 $result = mysqli_query($conn, $sql);
 
 if (!$result) {
-    die("Query failed: " . mysqli_error($conn));
+    error_log("Restaurants query failed: " . mysqli_error($conn));
+    die("Unable to load restaurants. Please try again later.");
 }
 
 ?>
@@ -46,3 +50,4 @@ while ($row = mysqli_fetch_assoc($result)) {
 
 </body>
 </html>
+```

@@ -160,3 +160,9 @@ p {
 .food-search button:hover{
     background-color:#663300;
 }
+..food-navigation {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin: 25px 0;
+}

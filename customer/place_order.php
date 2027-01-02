@@ -1,9 +1,10 @@
-
 <?php
 
 require_once "../includes/functions.php";
 require_once "../config/database.php";
-$conn=$con;
+
+$conn = $con;
+
 // STEP 1: Check customer login
 if (!isLoggedIn()) {
     die("Please log in before placing an order.");
@@ -40,7 +41,7 @@ if ($delivery_address === '') {
     die("Please enter your delivery address.");
 }
 
-if (strlen($delivery_address) > 500) {
+if (strlen($delivery_address) > 255) {
     die("Delivery address is too long.");
 }
 
@@ -81,11 +82,9 @@ try {
             fi.food_name,
             fi.price,
             fi.restaurant_id,
-            fi.availability,
-            r.status AS restaurant_status
+            fi.availability
          FROM cart_items ci
          JOIN food_items fi ON ci.food_item_id = fi.id
-         JOIN restaurants r ON fi.restaurant_id = r.id
          WHERE ci.cart_id = ?
          FOR UPDATE"
     );
@@ -100,47 +99,19 @@ try {
     $result = $stmt->get_result();
 
     $cart_items = [];
-    $total_amount = 0;
-    $restaurant_id = null;
 
-    while ($item = $result->fetch_assoc()) {
+    while ($row = $result->fetch_assoc()) {
 
-        if ($item['availability'] !== 'available') {
+        if (
+            strtolower($row['availability']) !== 'available' ||
+            (int)$row['quantity'] <= 0
+        ) {
             throw new Exception(
-                $item['food_name'] . " is currently unavailable."
+                "One or more food items are unavailable."
             );
         }
 
-        if ($item['restaurant_status'] !== 'approved') {
-            throw new Exception(
-                "This restaurant is not currently accepting orders."
-            );
-        }
-
-        $quantity = (int) $item['quantity'];
-        $price = (float) $item['price'];
-
-        if ($quantity < 1 || $price < 0) {
-            throw new Exception("Invalid food quantity or price.");
-        }
-
-        if ($restaurant_id === null) {
-            $restaurant_id = (int) $item['restaurant_id'];
-        } elseif ($restaurant_id !== (int) $item['restaurant_id']) {
-            throw new Exception(
-                "Your cart contains food from multiple restaurants."
-            );
-        }
-
-        $subtotal = $price * $quantity;
-        $total_amount += $subtotal;
-
-        $cart_items[] = [
-            'food_item_id' => (int) $item['food_item_id'],
-            'quantity' => $quantity,
-            'price' => $price,
-            'subtotal' => $subtotal
-        ];
+        $cart_items[] = $row;
     }
 
     $stmt->close();
@@ -149,95 +120,186 @@ try {
         throw new Exception("Your shopping cart is empty.");
     }
 
-    // STEP 8: Create order
-    $stmt = $conn->prepare(
+    // STEP 8: Group food items by restaurant
+    $restaurant_orders = [];
+
+    foreach ($cart_items as $item) {
+
+        $restaurant_id = (int)$item['restaurant_id'];
+
+        if (!isset($restaurant_orders[$restaurant_id])) {
+            $restaurant_orders[$restaurant_id] = [];
+        }
+
+        $restaurant_orders[$restaurant_id][] = $item;
+    }
+
+    // STEP 9: Prepare order and order item statements
+    $order_stmt = $conn->prepare(
         "INSERT INTO orders
-        (customer_id, restaurant_id, total_amount, delivery_address)
+        (customer_id, total_amount, restaurant_id, delivery_address)
         VALUES (?, ?, ?, ?)"
     );
 
-    if (!$stmt) {
-        throw new Exception("Unable to prepare your order.");
+    if (!$order_stmt) {
+        throw new Exception("Unable to prepare order.");
     }
 
-    $stmt->bind_param(
-        "iids",
-        $customer_id,
-        $restaurant_id,
-        $total_amount,
-        $delivery_address
-    );
-
-    if (!$stmt->execute()) {
-        throw new Exception("Failed to create your order.");
-    }
-
-    $order_id = $conn->insert_id;
-    $stmt->close();
-
-    // STEP 9: Save order items
-    $stmt = $conn->prepare(
+    $item_stmt = $conn->prepare(
         "INSERT INTO order_items
         (order_id, food_item_id, quantity, unit_price, subtotal)
         VALUES (?, ?, ?, ?, ?)"
     );
 
-    if (!$stmt) {
+    if (!$item_stmt) {
         throw new Exception("Unable to prepare order items.");
     }
 
-    foreach ($cart_items as $item) {
+    // STEP 10: Create orders for each restaurant
+    $created_orders = [];
 
-        $stmt->bind_param(
-            "iiidd",
-            $order_id,
-            $item['food_item_id'],
-            $item['quantity'],
-            $item['price'],
-            $item['subtotal']
+    foreach ($restaurant_orders as $restaurant_id => $items) {
+
+        $total_amount = 0;
+
+        foreach ($items as $item) {
+
+            $subtotal = (float)$item['price'] * (int)$item['quantity'];
+
+            $total_amount += $subtotal;
+        }
+
+        $total_amount = round($total_amount, 2);
+
+        // Insert order
+        $order_stmt->bind_param(
+            "idis",
+            $customer_id,
+            $total_amount,
+            $restaurant_id,
+            $delivery_address
         );
 
-        if (!$stmt->execute()) {
-            throw new Exception("Failed to save an order item.");
+        if (!$order_stmt->execute()) {
+            throw new Exception("Unable to save your order.");
+        }
+
+        $order_id = $conn->insert_id;
+
+        $created_orders[] = $order_id;
+
+        // Insert individual order items
+        foreach ($items as $item) {
+
+            $food_item_id = (int)$item['food_item_id'];
+            $quantity = (int)$item['quantity'];
+            $unit_price = (float)$item['price'];
+
+            $subtotal = round(
+                $quantity * $unit_price,
+                2
+            );
+
+            $item_stmt->bind_param(
+                "iiidd",
+                $order_id,
+                $food_item_id,
+                $quantity,
+                $unit_price,
+                $subtotal
+            );
+
+            if (!$item_stmt->execute()) {
+                throw new Exception(
+                    "Unable to save order items."
+                );
+            }
         }
     }
 
-    $stmt->close();
+    $order_stmt->close();
+    $item_stmt->close();
 
-    // STEP 10: Clear cart
-    $stmt = $conn->prepare(
+    // STEP 11: Clear customer's cart
+    $delete_stmt = $conn->prepare(
         "DELETE FROM cart_items WHERE cart_id = ?"
     );
 
-    if (!$stmt) {
-        throw new Exception("Unable to clear your cart.");
+    if (!$delete_stmt) {
+        throw new Exception("Unable to clear shopping cart.");
     }
 
-    $stmt->bind_param("i", $cart_id);
+    $delete_stmt->bind_param("i", $cart_id);
 
-    if (!$stmt->execute()) {
-        throw new Exception("Failed to clear your cart.");
+    if (!$delete_stmt->execute()) {
+        throw new Exception("Unable to clear shopping cart.");
     }
 
-    $stmt->close();
+    $delete_stmt->close();
 
-    // STEP 11: Commit transaction
+    // STEP 12: Commit transaction
     $conn->commit();
 
-    // Prevent reuse of checkout token
-    unset($_SESSION['csrf_token']);
+    // STEP 13: Display confirmation
+    ?>
 
-    // STEP 12: Redirect to order details
-    header(
-        "Location: order_details.php?order_id=" . $order_id
-    );
-    exit;
+    <!DOCTYPE html>
+    <html lang="en">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Order Successful</title>
+        <link rel="stylesheet" href="../assets/css/style.css">
+    </head>
+
+    <body>
+
+        <div class="order-success">
+
+            <h1>Order Placed Successfully!</h1>
+
+            <p>Your order has been received.</p>
+
+            <h3>Order Number(s):</h3>
+
+            <?php foreach ($created_orders as $id): ?>
+
+                <p>Order #<?php echo (int)$id; ?></p>
+
+            <?php endforeach; ?>
+
+            <p>Thank you for ordering with us!</p>
+
+            <a href="order_history.php">
+                View My Orders
+            </a>
+
+            <br><br>
+
+            <a href="restaurants.php">
+                Continue Shopping
+            </a>
+
+        </div>
+
+    </body>
+
+    </html>
+
+    <?php
 
 } catch (Throwable $error) {
 
     $conn->rollback();
 
-    die("Order failed because: " . htmlspecialchars($error->getMessage()));
+    error_log(
+        "Order placement failed: " . $error->getMessage()
+    );
+
+    die(
+        "Your order could not be placed. Please check your cart and try again."
+    );
 }
 
 ?>

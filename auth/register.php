@@ -142,21 +142,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $_SESSION['csrf_token'] =
                             bin2hex(random_bytes(32));
 
-                    } else {
+                    } else  {
 
-                        $message = 'Registration failed: ' .
-                            htmlspecialchars($stmt->error);
-                    }
+    error_log("Registration failed: " . $stmt->error);
+
+    $message = 'Registration failed. Please try again later.';
+}
 
                     $stmt->close();
                 }
 
-            } catch (mysqli_sql_exception $e) {
+            } catch (mysqli_sql_exception $e){
 
-                $message = 'Database error: ' .
-                    htmlspecialchars($e->getMessage());
-            }
-        }
+    error_log("Registration database error: " . $e->getMessage());
+
+    $message = 'Something went wrong during registration. Please try again later.';
+}
+       
     }
 }
 
